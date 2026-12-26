@@ -2,11 +2,12 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type SeaTable from '~/components/SeaTable.vue'
 import { useWall } from '~/composables/useWall'
-import { hitChance, MAX_BOUGHT, SHIPS } from '~/engine/fleet'
+import { hitChance, SHIPS } from '~/engine/fleet'
+import { FLEETS } from '~/engine/fleets'
 import { oneShort } from '~/engine/plans'
 import { useBattleStore } from '~/stores/battle'
 import { useTrophyStore } from '~/stores/trophies'
-import { HELLO } from '~/utils/caller'
+import { HELLO, pointCall } from '~/utils/caller'
 import { play } from '~/utils/casinoAudio'
 import { BETS, dollars, short } from '~/utils/money'
 import { roomById, ROOMS } from '~/utils/rooms'
@@ -15,7 +16,8 @@ const store = useBattleStore()
 const trophies = useTrophyStore()
 const wall = useWall(() => store.room)
 const room = computed(() => roomById(store.room))
-const said = ref(store.phase === 'placing' ? HELLO : store.phase === 'result' ? 'That battle is over. Ready for the next one?' : 'The battle is still on.')
+const hello = (): string => store.house ? pointCall(store.point) : HELLO
+const said = ref(store.phase === 'placing' ? hello() : store.phase === 'result' ? 'That battle is over. Ready for the next one?' : 'The battle is still on.')
 const table = ref<InstanceType<typeof SeaTable> | null>(null)
 const tableEl = ref<HTMLElement | null>(null)
 const actEl = ref<HTMLElement | null>(null)
@@ -37,7 +39,14 @@ function onLanded(): void {
   if (store.rapid && store.phase === 'firing') timer = window.setTimeout(fire, 240)
 }
 function begin(): void {
-  if (store.phase === 'result') store.next()
+  if (store.phase === 'result') {
+    store.next()
+    if (store.house) { // a new point: the ships may need to move
+      said.value = hello()
+      play('dice', 2)
+      return
+    }
+  }
   held.value = null
   store.start()
   if (store.phase !== 'firing') return
@@ -57,13 +66,24 @@ function stop(): void {
 }
 function rearrange(): void {
   store.next()
-  said.value = HELLO
+  said.value = hello()
 }
 function main(): void {
   if (store.over) return
   if (store.phase === 'placing') begin()
   else if (store.phase === 'firing') fire()
   else if (store.phase === 'result' && store.money >= BETS[0] && !(store.made && !kept.value)) begin()
+}
+/** How well the fleet was placed, once it is over. */
+const placed = computed(() => {
+  const r = store.records.at(-1)
+  return store.phase === 'result' && r?.point && r.worth !== null ? { worth: `${(r.worth * 100).toFixed(1)}¢`, best: `${(FLEETS[r.point].best * 100).toFixed(1)}¢`, point: r.point } : null
+})
+/** X-ray only: a look at the answer. */
+function bestSpot(): void {
+  store.layout = FLEETS[store.point].layout.map(p => ({ ...p }))
+  held.value = null
+  store.save()
 }
 watch(() => store.phase, (phase) => {
   // on a phone the buttons can be below the edge: show them when there is something to decide
@@ -75,7 +95,7 @@ watch(() => store.phase, (phase) => {
 function again(): void {
   kept.value = false
   store.newSession(store.room, store.goal)
-  said.value = HELLO
+  said.value = hello()
 }
 const ARROWS: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }
 function onKey(e: KeyboardEvent): void {
@@ -121,13 +141,16 @@ onBeforeUnmount(() => {
             @landed="onLanded"
           />
         </div>
-        <p
-          class="caller"
-          aria-live="polite"
-          data-test="caller"
-        >
-          {{ said }}
-        </p>
+        <div class="status">
+          <RollsLeft />
+          <p
+            class="caller"
+            aria-live="polite"
+            data-test="caller"
+          >
+            {{ said }}
+          </p>
+        </div>
       </div>
 
       <div class="right">
@@ -240,6 +263,14 @@ onBeforeUnmount(() => {
               >
                 Shuffle all
               </button>
+              <button
+                v-if="held === null && store.house && store.xray"
+                type="button"
+                data-test="best-spot"
+                @click="bestSpot"
+              >
+                Show the best spot
+              </button>
             </div>
             <fieldset class="bets">
               <legend class="sr-only">
@@ -267,15 +298,6 @@ onBeforeUnmount(() => {
             v-else
             class="rack"
           >
-            <span
-              role="img"
-              :aria-label="`${store.missiles} missiles left`"
-              data-test="missiles"
-            ><i
-              v-for="k in 4"
-              :key="k"
-              :class="{ gone: k > store.missiles }"
-            /></span>
             <span>{{ store.phase === 'result' ? 'Paid' : 'Won so far' }} <b data-test="prize">{{ dollars(paid) }}</b></span>
           </div>
 
@@ -290,7 +312,6 @@ onBeforeUnmount(() => {
               <template v-if="close >= 0">
                 {{ room.ships[close] }} is one hit from sinking, and the chance of that hit is 1 in 36.
               </template>
-              {{ store.bought }} of {{ MAX_BOUGHT }} bought.
             </p>
             <p
               v-if="store.xray"
@@ -317,6 +338,14 @@ onBeforeUnmount(() => {
             </template>
           </p>
 
+          <p
+            v-if="placed"
+            class="placed"
+            data-test="placed"
+          >
+            Your fleet was worth {{ placed.worth }} of each dollar. The best spot for a {{ placed.point }}: {{ placed.best }}.
+          </p>
+
           <div
             ref="actEl"
             class="act"
@@ -341,7 +370,7 @@ onBeforeUnmount(() => {
             </template>
             <template v-else>
               <button
-                v-if="store.phase === 'result'"
+                v-if="store.phase === 'result' && !store.house"
                 type="button"
                 class="plain"
                 data-test="rearrange"
@@ -356,7 +385,7 @@ onBeforeUnmount(() => {
                 :disabled="store.inAir !== null || (store.phase !== 'firing' && store.money < BETS[0])"
                 @click="store.phase === 'firing' ? fire() : begin()"
               >
-                {{ store.phase === 'firing' ? (store.inAir === null ? 'Fire!' : 'Fire away…') : store.phase === 'result' ? 'Battle again' : `Battle for ${short(store.bet)}` }}
+                {{ store.phase === 'firing' ? (store.inAir === null ? 'Fire!' : 'Fire away…') : store.phase === 'result' ? (store.house ? 'Roll a new point' : 'Battle again') : `Battle for ${short(store.bet)}` }}
               </button>
             </template>
           </div>
@@ -390,8 +419,9 @@ onBeforeUnmount(() => {
 <style scoped>
 .page { min-height: 100%; padding: 12px; display: grid; gap: 12px; align-content: start; justify-content: center; grid-template-columns: minmax(0, 1500px); color: #fff; }
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 12px; align-items: start; }
-.left { display: grid; gap: 8px; width: 100%; max-width: calc((100vh - 230px) * 1.389); min-width: min(100%, 560px); margin: 0 auto; }
+.left { display: grid; gap: 8px; width: 100%; max-width: calc((100vh - 250px) * 1.389); min-width: min(100%, 560px); margin: 0 auto; }
 .right { display: grid; gap: 8px; padding: 10px 12px; border-radius: 16px; background: #12060cf2; }
+.status { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
 .caller { min-height: 46px; display: grid; place-items: center; padding: 6px 12px; border-radius: 10px; background: #050807; color: #ffb84a; font: 700 clamp(15px, 1.5vw, 19px)/1.25 Orbitron, monospace; text-align: center; }
 h2 { font: 17px/1.2 Bungee, sans-serif; color: var(--trim); }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -409,6 +439,7 @@ button:hover:not(:disabled) { filter: brightness(1.15); }
 button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .paid { padding: 9px 12px; border-radius: 10px; background: #3a2028; font-size: 16px; font-weight: 600; }
 .win { background: #ffe27a; color: #2a1408; }
+.placed { font-size: 14px; }
 .xray { font-size: 14px; color: #9af0c0; }
 a { text-decoration: underline; text-underline-offset: 3px; }
 .keys { font-size: 13px; color: #d9c9cf; }
@@ -418,11 +449,9 @@ a { text-decoration: underline; text-underline-offset: 3px; }
 .note button:not(.plain) { background: #a01228; color: #fff; }
 .note button:focus-visible { outline-color: #14060c; }
 .rooms { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 12px; background: #12060cf2; font-size: 14px; }
-.rack { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 15px; }
+.rack { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; font-size: 15px; }
 .rack b { font: 22px/1 Bungee, sans-serif; color: #ffe27a; font-variant-numeric: tabular-nums; }
 .rack span { display: flex; align-items: center; gap: 7px; }
-.rack i { width: 13px; height: 27px; border-radius: 7px 7px 3px 3px; background: linear-gradient(90deg, #a50f26, #ff7a6a, #a50f26); }
-.rack i.gone { background: #ffffff26; }
 .bets { display: flex; gap: 6px; }
 .bets label { position: relative; flex: 1; padding: 9px 2px; border: 2px solid #ffffff55; border-radius: 11px; text-align: center; font-weight: 700; font-size: 15px; cursor: pointer; }
 .bets label.on { border-color: #ffe27a; background: #3a2708; }
@@ -435,5 +464,5 @@ a { text-decoration: underline; text-underline-offset: 3px; }
 .offer { padding: 10px 12px; border: 3px solid var(--trim); border-radius: 12px; background: #2a1020; font-size: 15px; line-height: 1.4; }
 .offer b { font-size: 18px; }
 @media (max-width: 1020px) { .cols { grid-template-columns: minmax(0, 1fr); } .right .tools { order: 8; } .right .board { order: 9; } .keys { display: none; }  }
-@media (max-width: 640px) { .page { padding: 8px; gap: 8px; } .right { padding: 8px; } .keys { display: none; } .caller { min-height: 58px; } .tools h2 { flex-basis: 100%; } }
+@media (max-width: 640px) { .page { padding: 8px; gap: 8px; } .right { padding: 8px; } .keys { display: none; } .status { grid-template-columns: minmax(0, 1fr); } .caller { min-height: 58px; } .tools h2 { flex-basis: 100%; } }
 </style>

@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from 'vue'
 import { GOAL_PLANS, useGoalOdds } from '~/composables/useGoalOdds'
 import { useWall } from '~/composables/useWall'
 import { planById } from '~/engine/plans'
+import { FLEET_PLANS } from '~/engine/simulate'
+import type { Rules } from '~/stores/battle'
 import { useBattleStore } from '~/stores/battle'
 import { play } from '~/utils/casinoAudio'
 import { BETS, BRING, DEFAULT_BET, GOALS, short } from '~/utils/money'
@@ -12,11 +14,16 @@ const store = useBattleStore()
 const room = ref(store.room)
 const bet = ref<number>(store.phase === 'placing' ? store.bet : DEFAULT_BET)
 const goal = ref<number | null>(store.goal)
+const rules = ref<Rules>(store.rules)
+const RULES = [
+  { id: 'classic', name: 'Classic', about: 'As in the casino' },
+  { id: 'house', name: 'House Rules', about: 'Placing matters' }
+] as const
 const wall = useWall(() => room.value)
-const odds = useGoalOdds(() => bet.value)
+const odds = useGoalOdds(() => bet.value, () => rules.value === 'house')
 const best = computed(() => {
   const i = GOALS.indexOf(goal.value as 12_500)
-  return i < 0 || odds.value === null ? null : odds.value.map((row, p) => ({ plan: planById(GOAL_PLANS[p]!).name, ...row[i]! }))
+  return i < 0 || odds.value === null ? null : odds.value.map((row, p) => ({ plan: rules.value === 'house' ? FLEET_PLANS[p]!.name : planById(GOAL_PLANS[p]!).name, ...row[i]! }))
 })
 const sure = ref(false)
 onMounted(() => {
@@ -28,7 +35,7 @@ function start(): void {
     return
   }
   play('button')
-  store.newSession(room.value, goal.value)
+  store.newSession(room.value, goal.value, rules.value)
   store.setBet(bet.value)
   void navigateTo('/battle')
 }
@@ -75,8 +82,27 @@ function back(): void {
 
       <aside class="right">
         <fieldset>
+          <legend>Pick your rules</legend>
+          <div class="goals rules">
+            <label
+              v-for="r in RULES"
+              :key="r.id"
+              :class="{ on: rules === r.id }"
+            >
+              <input
+                v-model="rules"
+                type="radio"
+                name="rules"
+                :value="r.id"
+                :data-test="`rules-${r.id}`"
+              >
+              {{ r.name }} <span>{{ r.about }}</span>
+            </label>
+          </div>
+        </fieldset>
+        <fieldset>
           <legend>You have {{ short(BRING) }}. Goal?</legend>
-          <div class="goals">
+          <div class="goals four">
             <label
               v-for="g in GOALS"
               :key="g"
@@ -89,7 +115,7 @@ function back(): void {
                 :value="g"
                 :data-test="`goal-${g}`"
               >
-              Leave with {{ short(g) }}
+              <span class="sr-only">Leave with</span> {{ short(g) }}
             </label>
             <label :class="{ on: goal === null }">
               <input
@@ -99,7 +125,7 @@ function back(): void {
                 :value="null"
                 data-test="goal-none"
               >
-              Just practice
+              Practice
             </label>
           </div>
         </fieldset>
@@ -185,7 +211,14 @@ function back(): void {
         >
           This ends the session you're in.
         </p>
-        <p>Four missiles come with each bet. Two hits on a ship pay {{ short(bet * 3) }}, and sinking the big one pays {{ short(bet * 40) }}. The house keeps 5.6¢ of each dollar.</p>
+        <p v-if="rules === 'house'">
+          You start with three rolls. Two hits on a ship pay {{ short(bet * 2) }}, and sinking the big one pays {{ short(bet * 30) }}. The best spots pay back 97¢ to 99¢ of each dollar, ships placed anywhere about 77¢. <NuxtLink to="/learn/point">
+            How it works
+          </NuxtLink>
+        </p>
+        <p v-else>
+          Four missiles come with each bet. Two hits on a ship pay {{ short(bet * 3) }}, and sinking the big one pays {{ short(bet * 40) }}. The house keeps 5.6¢ of each dollar.
+        </p>
         <p class="fine">
           Pretend money. No account, nothing to buy.
         </p>
@@ -204,7 +237,7 @@ h1 { padding: 4px 10px 0; font: clamp(34px, 7vw, 74px)/1.1 var(--font-sign); col
 fieldset, .right { min-width: 0; }
 .left fieldset, .right { padding: 16px; border: 3px solid var(--trim); border-radius: 18px; background: #12060cf2; }
 .right { position: sticky; top: 14px; display: grid; gap: 10px; }
-legend { float: left; width: 100%; margin-bottom: 10px; color: var(--trim); font: clamp(19px, 2vw, 25px)/1.15 Bungee, sans-serif; }
+legend { float: left; width: 100%; margin-bottom: 7px; color: var(--trim); font: clamp(19px, 2vw, 25px)/1.15 Bungee, sans-serif; }
 legend + * { clear: both; }
 fieldset p { margin-bottom: 12px; max-width: 70ch; font-size: 15px; line-height: 1.45; }
 .rooms { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -219,6 +252,7 @@ input { position: absolute; opacity: 0; }
 .cuts label { padding: 12px 4px; text-align: center; }
 .cuts b { color: #ffb84a; font: 700 16px/1.1 Orbitron, monospace; }
 .goals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.four { grid-template-columns: repeat(4, auto); }
 .goals label { padding: 9px 6px; text-align: center; font-weight: 700; font-size: 15px; }
 table { width: 100%; font-size: 15px; border-collapse: collapse; }
 caption { text-align: left; font-size: 15px; padding-bottom: 4px; }
@@ -226,7 +260,10 @@ th, td { padding: 6px 0; border-top: 1px solid #ffffff2e; text-align: right; fon
 thead th { border: 0; font-size: 13px; }
 tbody th { text-align: left; font-weight: 500; }
 td { font-weight: 700; }
-.odds { min-height: 142px; }
+.rules span { display: block; margin-top: 3px; font-size: 13px; font-weight: 500; line-height: 1.3; }
+.right a { text-decoration: underline; text-underline-offset: 3px; }
+.right a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.odds { min-height: 112px; }
 .play, .plain { min-height: 62px; border-radius: 32px; cursor: pointer; font: 26px/1 Bungee, sans-serif; }
 .play { border: 4px solid #ffd98a; background: linear-gradient(#d8332e, #a50f26); box-shadow: 0 5px 0 #5a0814, 0 0 34px #ff5a4a66; }
 .plain { min-height: 46px; border: 2px solid #ffffff80; font: 700 15px/1 system-ui; }

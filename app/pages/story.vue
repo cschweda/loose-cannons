@@ -75,6 +75,7 @@ const SOURCES = [
       <h2>What we changed</h2>
       <p>The grid, the four ships, the four missiles, the free ones for hits, the prizes and the prices follow the reports. The limit of five bought missiles is what that player saw at Circa. Casinos may set it differently.</p>
       <p>We added a running total, so you always know what you've won. We tell you when a win is smaller than what you spent. And an X-ray shows what a missile is worth before you buy it.</p>
+      <p>House Rules are ours alone. They borrow the point, the doubles and the seven from craps, so that placing the ships becomes a real choice. The casino's machine has nothing like them. <NuxtLink to="/learn/point">How they work</NuxtLink>.</p>
       <NuxtLink
         class="go"
         to="/"

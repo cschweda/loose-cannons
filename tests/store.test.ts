@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { MISSILE_CUT } from '../app/engine/fleet'
 import { readSave, SAVE_KEY, squaresOf, useBattleStore } from '../app/stores/battle'
 import { useTrophyStore } from '../app/stores/trophies'
-import { call } from '../app/utils/caller'
+import { call, houseCall, pointCall } from '../app/utils/caller'
 import { dollars, oneIn, short, signed } from '../app/utils/money'
 import { ROOMS } from '../app/utils/rooms'
 import { LESSONS, TROPHIES } from '../app/utils/trophies'
@@ -86,6 +86,68 @@ describe('a battle', () => {
     b.setBet(100)
     expect(b.place(0, { row: 5, col: 0, down: false })).toBe(false)
     expect([b.layout, b.bet]).toEqual([LAID, 500])
+  })
+})
+
+describe('House Rules', () => {
+  // the ships fill the left of rows A to D, so A3 (a 4) is on a ship, and so is A1 (doubles)
+  function house(point: 4 | 6) {
+    const b = useBattleStore()
+    b.newSession('lagoon', 15000, 'house')
+    b.layout = LAID.map(p => ({ ...p }))
+    b.point = point
+    b.start()
+    return b
+  }
+  it('counts rolls, pays the point once and charges the right cut', () => {
+    const b = house(4)
+    const worth = b.fleetWorth
+    expect(b.missiles).toBe(3)
+    shoot(2)
+    expect([b.missiles, b.prize, b.landed?.point]).toEqual([3, 425, true])
+    shoot(0)
+    expect([b.missiles, b.prize]).toEqual([4, 425 + 1000])
+    shoot(12) // C1 is a 4 too
+    expect([b.prize, b.landed?.point]).toEqual([1425, false])
+    shoot(24) // E1 is a 6, and water
+    shoot(30) // F1 is a seven
+    expect([b.missiles, b.phase]).toEqual([1, 'firing'])
+    shoot(34)
+    expect([b.missiles, b.phase]).toEqual([0, 'offer'])
+    const price = b.price
+    expect(b.worth).toBeLessThan(price)
+    b.buy()
+    shoot(34)
+    b.settle()
+    expect(b.records[0]).toMatchObject({ point: 4, worth, paid: 1425, extra: price, bought: 1 })
+    expect(b.totals.cost).toBeCloseTo(500 * (1 - worth) + b.totals.extraCost, 6)
+  })
+  it('keeps its point through a reload and rolls a new one each battle', () => {
+    const b = house(6)
+    expect(reopen()).toMatchObject({ rules: 'house', point: 6, missiles: 3 })
+    const seen = new Set<number>()
+    for (let i = 0; i < 60; i++) {
+      b.phase = 'result'
+      b.next()
+      seen.add(b.point)
+    }
+    expect(seen.size).toBeGreaterThan(3)
+  })
+  it('opens a save from before there were House Rules', () => {
+    battle(0, 35)
+    const { rules, point, ...old } = JSON.parse(localStorage.getItem(SAVE_KEY)!)
+    expect([rules, typeof point]).toEqual(['classic', 'number'])
+    expect(readSave(JSON.stringify(old))).toMatchObject({ rules: 'classic', shots: [0, 35] })
+    expect(readSave(JSON.stringify({ ...old, rules: 'house', point: 7 }))).toBeNull()
+  })
+  it('is announced as it is', () => {
+    const say = (square: number, what: 'hit' | 'water' | 'again', point = false) => houseCall(ROOMS[0]!, { square, what, ship: what === 'hit' ? 0 : -1, sank: false, point }, '$4.25')
+    expect(say(2, 'hit', true)).toContain('That\'s the point: $4.25!')
+    expect(say(7, 'water')).toBe('B2: water. Doubles! An extra roll.')
+    expect(say(35, 'again')).toContain('Double six! Two extra rolls.')
+    expect(say(30, 'water')).toContain('Seven!')
+    expect(say(30, 'hit')).not.toContain('Seven!')
+    expect(pointCall(8)).toContain('8')
   })
 })
 

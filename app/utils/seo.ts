@@ -15,11 +15,12 @@ export interface PageInfo {
 export const PAGES: Record<string, PageInfo> = {
   '/': { title: 'Loose Cannons: the casino sea battle game, free', description: 'Four ships, two dice and a price on every missile. Play the casino sea battle for pretend money, with the true odds, the house\'s cut and the story on show.' },
   '/battle/': { title: 'Fight a sea battle for pretend money', description: 'Place four ships, roll the dice and see what sinks. Turn on the X-ray at any time to see what the next missile is really worth.' },
-  '/lab/': { title: 'War Room: is an extra missile ever worth it?', description: 'Never buy, buy one, buy when it\'s close, buy all five: run hundreds of thousands of sea battles and see what each plan costs.' },
+  '/lab/': { title: 'War Room: is an extra missile ever worth it?', description: 'Never buy, buy one, buy when it\'s close, buy all five: run hundreds of thousands of sea battles and see the cost.' },
   '/learn/': { title: 'Learn how the casino sea battle works', description: 'Short, plain-English lessons on the casino sea battle game: what four missiles are worth, what an extra one costs, and where to put your ships.' },
   '/learn/odds/': { title: 'Sea battle odds: what four missiles are worth', description: 'Three battles in four pay nothing. The exact chance of sinking one ship, two, three or all four, and where each dollar goes.' },
   '/learn/extra/': { title: 'Should you buy an extra missile?', description: 'The price of one more shot changes with the board, but it is always too much. Set up any board and compare the price with the worth.' },
   '/learn/placing/': { title: 'Where should you place your ships?', description: 'Corners, edges or spread out? Three hundred thousand battles show why the arrangement makes no difference when dice pick the square.' },
+  '/learn/point/': { title: 'House Rules: the point, the doubles and the seven', description: 'Craps-style rules for sea battle, where it matters how you place your ships. See the best of 633,432 fleets for each point, worked out exactly.' },
   '/learn/glossary/': { title: 'Sea battle glossary in plain English', description: 'Payback, for one, near miss, fleet bonus and the other words you meet around the casino sea battle, each explained simply.' },
   '/story/': { title: 'From pencil and paper to the casino floor', description: 'The story of the ship-guessing game: Russian officers, plastic pegs, pirate shows on the Las Vegas Strip, and a 2026 casino machine.' },
   '/history/': { title: 'Your battles', description: 'Every battle of your session: what you bet, what you hit and what it paid. Kept only in your own browser.', personal: true },
