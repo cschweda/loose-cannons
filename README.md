@@ -2,7 +2,7 @@
   <img src="public/og-image.png" alt="Loose Cannons: pirate ships, neon destroyers, rubber ducks and gondolas under fire" width="820">
 </p>
 
-[![CI](https://github.com/cschweda/metaincognita-seabattle/actions/workflows/ci.yml/badge.svg?branch=staging)](https://github.com/cschweda/metaincognita-seabattle/actions/workflows/ci.yml)
+[![CI](https://github.com/cschweda/loose-cannons/actions/workflows/ci.yml/badge.svg?branch=staging)](https://github.com/cschweda/loose-cannons/actions/workflows/ci.yml)
 ![Nuxt 4](https://img.shields.io/badge/Nuxt-4-00DC82)
 ![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178c6)
 ![License: MIT](https://img.shields.io/badge/license-MIT-1f6feb)

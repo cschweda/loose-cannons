@@ -119,7 +119,7 @@ const NAV = [
           class="text-[10px] font-mono text-neutral-400 max-sm:hidden"
         >v{{ APP_VERSION }}</span>
         <a
-          href="https://github.com/cschweda/metaincognita-seabattle"
+          href="https://github.com/cschweda/loose-cannons"
           target="_blank"
           rel="noopener noreferrer"
           class="text-neutral-500 hover:text-neutral-300 transition-colors max-sm:hidden"
