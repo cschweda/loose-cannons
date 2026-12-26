@@ -68,6 +68,7 @@ export default defineNuxtConfig({
         '/learn/odds',
         '/learn/extra',
         '/learn/placing',
+        '/learn/point',
         '/learn/glossary',
         '/story',
         '/history',

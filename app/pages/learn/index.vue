@@ -7,6 +7,7 @@ const topics = [
   { to: '/learn/odds', icon: 'i-lucide-percent', title: 'What four missiles are worth', blurb: 'Three battles in four pay nothing. Where the other quarter\'s money comes from.' },
   { to: '/learn/extra', icon: 'i-lucide-coins', title: 'The price of one more', blurb: 'The machine always offers a fair-looking price for another shot. How fair is it?' },
   { to: '/learn/placing', icon: 'i-lucide-ship', title: 'Where to hide your fleet', blurb: 'Corners? Edges? All bunched up? We tried it a few hundred thousand times.' },
+  { to: '/learn/point', icon: 'i-lucide-dices', title: 'The point, the doubles and the seven', blurb: 'House Rules: some rolls do more, so the best spot for your ships changes every battle.' },
   { to: '/learn/glossary', icon: 'i-lucide-book-a', title: 'Glossary', blurb: 'Payback, for one, near miss: the words around the table, in plain English.' }
 ]
 </script>

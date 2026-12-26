@@ -1,7 +1,8 @@
 // The table: the room, the sea, the fleet, the dice and everything that goes bang.
 import type { Layout } from '../engine/battle'
 import { shipSquares } from '../engine/battle'
-import { SHIPS, SIZE } from '../engine/fleet'
+import { SHIPS, SIZE, SQUARES } from '../engine/fleet'
+import { isDouble, total } from '../engine/house'
 import type { Ctx } from './draw'
 import { brushes } from './draw'
 import { drawRoom, H, W } from './roomArt'
@@ -33,6 +34,8 @@ export interface Scene {
   blast: { square: number, kind: 'hit' | 'water' | 'again', sank: boolean, age: number } | null
   /** the ship being moved */
   held?: number | null
+  /** House Rules: the point, and whether it has been hit */
+  point?: { n: number, made: boolean } | null
   /** ships only, no dice: for small pictures */
   bare?: boolean
 }
@@ -122,6 +125,45 @@ function water(g: Ctx, room: Room, clock: number): void {
     g.lineTo(SEA_X + SPAN, SEA_Y + i * CELL)
   }
   g.stroke()
+}
+
+/** House Rules: which squares do something. Under the ships, a color; over them, the number. */
+function marks(g: Ctx, n: number, over: boolean): void {
+  const b = brushes(g)
+  for (let sq = 0; sq < SQUARES; sq++) {
+    const t = total(sq)
+    const [x, y] = [SEA_X + sq % SIZE * CELL, SEA_Y + Math.floor(sq / SIZE) * CELL]
+    const [point, dbl] = [t === n, isDouble(sq)]
+    if (!over) {
+      if (point || dbl || t === 7) b.box(x + 3, y + 3, CELL - 6, CELL - 6, 9, point ? '#ffcf2ea8' : t === 7 ? '#c8102eb0' : '#12a05aa0')
+      continue
+    }
+    if (!point && !dbl && t !== 7) continue
+    if (point) {
+      g.strokeStyle = '#ffe27a'
+      g.lineWidth = 5
+      g.beginPath()
+      g.roundRect(x + 4, y + 4, CELL - 8, CELL - 8, 9)
+      g.stroke()
+    }
+    const label = dbl ? (sq === SQUARES - 1 ? '+2' : '+1') : String(t)
+    b.box(x + 5, y + 5, label.length > 1 ? 32 : 24, 24, 7, dbl ? '#0a5a30' : point ? '#ffe27a' : '#8a0a1e')
+    b.text(label, x + (label.length > 1 ? 21 : 17), y + 18, '17px Bungee', !dbl && point ? '#2a1408' : '#fff')
+  }
+}
+/** The puck that says which number is the point. */
+function puck(g: Ctx, n: number, made: boolean): void {
+  const b = brushes(g)
+  const [x, y] = [712, 66]
+  b.oval(x + 3, y + 6, 50, 50, '#0008')
+  b.oval(x, y, 50, 50, made ? '#ffe27a' : '#fff')
+  g.strokeStyle = made ? '#a01228' : '#14060c'
+  g.lineWidth = 5
+  g.beginPath()
+  g.arc(x, y, 42, 0, 7)
+  g.stroke()
+  b.text(made ? 'MADE' : 'POINT', x, y - 20, '15px Bungee', '#a01228')
+  b.text(String(n), x, y + 11, '42px Bungee', '#14060c')
 }
 
 function flame(g: Ctx, x: number, y: number, s: number, clock: number): void {
@@ -273,6 +315,7 @@ export function drawSea(g: Ctx, scale: number, s: Scene, from = 0): void {
   const shake = s.blast?.sank === true && s.blast.age < 0.5 && !s.calm ? (0.5 - s.blast.age) * 16 : 0
   if (shake > 0) g.translate(Math.sin(s.clock * 70) * shake, Math.cos(s.clock * 83) * shake)
   water(g, room, s.calm ? 0 : s.clock)
+  if (s.point) marks(g, s.point.n, false)
   const shots = new Set(s.shots)
   const under = s.flight !== null && s.flight.t >= DICE_STOP ? s.flight.square : null
 
@@ -300,6 +343,7 @@ export function drawSea(g: Ctx, scale: number, s: Scene, from = 0): void {
     g.drawImage(sprite, x - pad, y - pad + bob, w + pad * 2, h + pad * 2)
     g.globalAlpha = 1
   })
+  if (s.point) marks(g, s.point.n, true)
   const ships = new Set(s.layout.flatMap((p, i) => shipSquares(p, SHIPS[i]!.length)))
   for (const q of shots) {
     const [x, y] = center(q)
@@ -322,6 +366,7 @@ export function drawSea(g: Ctx, scale: number, s: Scene, from = 0): void {
     g.stroke()
   }
   if (s.bare !== true) dome(g, room, s)
+  if (s.point) puck(g, s.point.n, s.point.made)
   if (s.flight !== null && s.flight.t >= DICE_STOP + 0.08 && !s.calm) missile(g, room, s.flight.square, Math.min(1, (s.flight.t - DICE_STOP - 0.08) / (LANDS - DICE_STOP - 0.08)))
   if (s.blast !== null) boom(g, room, s.blast, s.calm)
 }

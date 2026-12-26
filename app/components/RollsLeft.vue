@@ -3,17 +3,24 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { MAX_BOUGHT, MISSILES } from '~/engine/fleet'
+import { MAX_ROLLS, swing } from '~/engine/house'
 import { useBattleStore } from '~/stores/battle'
 
 const store = useBattleStore()
 /** the one in the air has been rolled already */
 const left = computed(() => store.phase === 'result' ? 0 : store.missiles - (store.inAir === null ? 0 : 1))
-const free = ref(false)
+const slots = computed(() => store.house ? MAX_ROLLS : MISSILES)
+/** what the last roll did to the count, for a moment */
+const note = ref('')
+const cost = ref(false)
 let timer = 0
 watch(() => store.shots.length, (now, before) => {
   window.clearTimeout(timer)
-  free.value = now > before && store.landed?.what === 'hit' && store.phase === 'firing'
-  if (free.value) timer = window.setTimeout(() => (free.value = false), 1500)
+  const l = store.landed
+  const by = store.house && l ? swing(l.square, l.what === 'hit') : 0
+  cost.value = by < 0
+  note.value = now <= before || l === null || store.phase !== 'firing' ? '' : by === 2 ? 'Double six! +2' : by === 1 ? 'Doubles! +1' : by < 0 ? 'Seven! −1' : l.what === 'hit' ? 'Free roll!' : ''
+  if (note.value !== '') timer = window.setTimeout(() => (note.value = ''), 1700)
 })
 onBeforeUnmount(() => window.clearTimeout(timer))
 </script>
@@ -33,11 +40,11 @@ onBeforeUnmount(() => window.clearTimeout(timer))
     <span class="side">
       <span
         class="title"
-        :class="{ free }"
-      >{{ free ? 'Free roll!' : left === 1 ? 'Roll left' : 'Rolls left' }}</span>
+        :class="{ free: note !== '' && !cost, cost: note !== '' && cost }"
+      >{{ note !== '' ? note : left === 1 ? 'Roll left' : 'Rolls left' }}</span>
       <span class="rack">
         <i
-          v-for="k in MISSILES"
+          v-for="k in slots"
           :key="k"
           :class="{ gone: k > left }"
         />
@@ -61,6 +68,8 @@ onBeforeUnmount(() => window.clearTimeout(timer))
 .side { display: grid; gap: 5px; }
 .title { font: 14px/1 Bungee, sans-serif; white-space: nowrap; }
 .free { color: #9af0c0; animation: flip .4s ease-out; }
+.cost { color: #ffb3a6; animation: flip .4s ease-out; }
+.side { min-width: 128px; }
 .rack { display: flex; gap: 6px; }
 .rack i { width: 13px; height: 25px; border-radius: 7px 7px 3px 3px; background: linear-gradient(90deg, #a50f26, #ff7a6a, #a50f26); transition: transform .3s, opacity .3s; }
 .rack i.gone { background: #ffffff2e; transform: scale(.8); }
@@ -71,5 +80,5 @@ onBeforeUnmount(() => window.clearTimeout(timer))
 .last { border-color: #ff5a48; background: #4a0a14; }
 .none .count { color: #d9c9cf; text-shadow: none; }
 @keyframes flip { from { transform: scale(1.6); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .count, .free { animation: none; } .rack i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .count, .free, .cost { animation: none; } .rack i { transition: none; } }
 </style>

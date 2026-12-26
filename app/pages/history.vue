@@ -109,7 +109,7 @@ const luck = computed(() => t.value.paid - t.value.bet - t.value.extra + t.value
           <thead>
             <tr>
               <th
-                v-for="h in ['Battle', 'Bet', 'Extra', 'Shots', 'Hits', 'Sunk', 'Paid', 'Result', 'Money', 'Room']"
+                v-for="h in ['Battle', 'Bet', 'Extra', 'Shots', 'Hits', 'Sunk', 'Paid', 'Result', 'Money', 'Point', 'Fleet worth', 'Room']"
                 :key="h"
                 scope="col"
               >
@@ -133,6 +133,8 @@ const luck = computed(() => t.value.paid - t.value.bet - t.value.extra + t.value
                 {{ signed(r.net) }}
               </td>
               <td>{{ dollars(r.after) }}</td>
+              <td>{{ r.point ?? '—' }}</td>
+              <td>{{ r.worth === null ? '—' : `${(r.worth * 100).toFixed(1)}¢` }}</td>
               <td>{{ r.room }}</td>
             </tr>
           </tbody>
@@ -159,7 +161,7 @@ const luck = computed(() => t.value.paid - t.value.bet - t.value.extra + t.value
 dt, figcaption { font-size: 14px; }
 dd { color: #fff; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
 svg { display: block; width: 100%; height: auto; margin-top: 8px; }
-table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+table { width: 100%; min-width: 860px; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
 th, td { padding: 8px 10px; border-top: 1px solid #333; text-align: left; }
 thead th { border: 0; font-size: 13px; }
 .sea { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; max-width: 460px; margin-top: 10px; }

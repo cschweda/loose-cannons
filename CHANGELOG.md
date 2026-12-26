@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- **House Rules**, a second way to play with ideas from craps. A point is rolled before you place your ships, doubles give an extra roll and a seven that misses costs one. Where the ships are now matters: the best spot pays back 97% to 99%, ships placed anywhere about 77%. Classic is unchanged and still the default.
+- The X-ray shows what your fleet is worth as you move it, and can show the best spot.
+- A lesson on it, a War Room test, two more trophies, and the point and the fleet's worth in your battle history.
 - A counter under the sea for the rolls left in the battle, the free one a hit gives back, and how many extras you've bought.
 
 ## [0.1.0] - 2026-12-26

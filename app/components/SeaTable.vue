@@ -3,10 +3,12 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Place } from '~/engine/battle'
 import { SHIPS } from '~/engine/fleet'
+import { POINT_PAYS } from '~/engine/house'
 import { squaresOf, useBattleStore } from '~/stores/battle'
 import { useTrophyStore } from '~/stores/trophies'
-import { call } from '~/utils/caller'
+import { call, houseCall } from '~/utils/caller'
 import { play } from '~/utils/casinoAudio'
+import { short } from '~/utils/money'
 import { roomById } from '~/utils/rooms'
 import type { Scene } from '~/utils/seaArt'
 import { CELL, CLOSE, DICE_STOP, drawSea, forgetPaintings, H, LANDS, SEA_X, SEA_Y, W } from '~/utils/seaArt'
@@ -44,7 +46,7 @@ function paint(now: number): void {
   if (ctx === null) return
   const flight = store.inAir === null ? null : { square: store.inAir, t: Math.min(1, (now - started) / (store.rapid ? RAPID_MS : SHOT_MS)) }
   drawSea(ctx, scale, {
-    room: room.value, layout: store.layout, shots: store.shots, clock: now / 1000, calm: still.matches, flight,
+    room: room.value, point: store.house ? { n: store.point, made: store.pointMade } : null, layout: store.layout, shots: store.shots, clock: now / 1000, calm: still.matches, flight,
     blast: blast === null ? null : { ...blast, age: (now - blastAt) / 1000 }, held: store.phase === 'placing' ? held.value : null
   }, close.value ? CLOSE.x : 0)
 }
@@ -53,8 +55,9 @@ function land(now: number): void {
   const l = store.landed!
   blast = { square: l.square, kind: l.what, sank: l.sank }
   blastAt = now
-  emit('call', call(room.value, l, store.rolls[l.square]! + store.shots.length))
+  emit('call', store.house ? houseCall(room.value, l, short(POINT_PAYS[store.point] * store.bet)) : call(room.value, l, store.rolls[l.square]! + store.shots.length))
   play(l.what === 'hit' ? 'crash' : 'splash')
+  if (l.point) play('coins', 3)
   emit('landed')
 }
 function tick(now: number): void {
@@ -151,7 +154,7 @@ watch(() => store.inAir, (sq) => {
   blast = null
   play('dice', 2)
 })
-watch([() => store.phase, () => store.room, () => store.layout, held], () => paint(performance.now()))
+watch([() => store.phase, () => store.room, () => store.layout, () => store.point, held], () => paint(performance.now()))
 </script>
 
 <template>
