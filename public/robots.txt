@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://horserace.metaincognita.com/sitemap.xml
+Sitemap: https://loosecannons.metaincognita.com/sitemap.xml
