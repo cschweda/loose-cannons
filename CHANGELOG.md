@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- A counter under the sea for the rolls left in the battle, the free one a hit gives back, and how many extras you've bought.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added
