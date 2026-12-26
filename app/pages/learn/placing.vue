@@ -49,7 +49,7 @@ const INK = ['#ff8a5a', '#ffd24a', '#7ae0a0', '#ff9ad0']
   <LearnPage
     title="Where to hide your fleet"
     lead="You get to put the ships wherever you like. It feels like the skill part."
-    :next="{ to: '/learn/glossary', label: 'Next: the glossary' }"
+    :next="{ to: '/learn/point', label: 'Next: the point, the doubles and the seven' }"
   >
     <LearnSection
       title="Three fleets, 100,000 battles each"
@@ -92,6 +92,7 @@ const INK = ['#ff8a5a', '#ffd24a', '#7ae0a0', '#ff9ad0']
     <LearnSection title="So why does the machine ask?">
       <template #intuition>
         <p>Because choosing is fun, and because having a hand in it makes a bet feel more like yours. Psychologists call that the illusion of control. Put the ducks where you like them.</p>
+        <p>All of this is about the classic game, the one in the casino. We made up some House Rules where placing does matter: that's the next lesson.</p>
       </template>
     </LearnSection>
   </LearnPage>

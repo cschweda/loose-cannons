@@ -22,6 +22,7 @@ A casino sea battle. Four ships hide on a 6 × 6 sea, two dice pick the square, 
 - **Four rooms.** Pirate Lagoon (with volcano), Neon Harbor, The Honeymoon Suite (rubber ducks in a heart-lined bath) and Grand Canal, Level 2 (gondolas, meatballs). Only the look changes.
 - **Money that means something.** Bring $100, pick a goal, and see your chance of making it beside your chance of going broke. When you go home, you see how much was the house's cut and how much was luck.
 - **X-ray.** The chance of each hit, and what an extra missile is really worth.
+- **Two sets of rules.** Classic follows the casino's machine. House Rules borrow the point, the doubles and the seven from craps, so placing your ships becomes a real choice.
 - **The other admirals.** Nickels never buys a missile, Almost can't resist a close one and Allin buys all five. Watch how that goes.
 - **War Room.** Four plans, up to 8 million battles, in your browser.
 - **Lessons, glossary, story, battle history with a map of the dice, and trophies.**
@@ -37,7 +38,8 @@ A casino sea battle. Four ships hide on a 6 × 6 sea, two dice pick the square, 
 
 **Good to know**
 
-- Where you put your ships makes no difference. The dice reach every square equally often.
+- In the classic game, where you put your ships makes no difference. The dice reach every square equally often.
+- Under House Rules, which are ours and not a casino's, it does. A point, doubles and sevens make some squares worth more, and the best spot moves with the point. Every one of the 633,432 fleets was solved exactly (`scripts/best-fleets.ts`): the best pay back 97% to 99%, an average one about 77%.
 - A ship one hit from sinking is still a 1 in 36 shot.
 - About three battles in four pay nothing.
 

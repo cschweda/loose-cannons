@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { MISSILE_CUT, RETURN } from '~/engine/fleet'
+import { FLEETS } from '~/engine/fleets'
+import { POINTS, total as sumOf } from '~/engine/house'
 import { planById, PLANS } from '~/engine/plans'
 import type { PlanId } from '~/engine/plans'
-import type { LabResult } from '~/engine/simulate'
-import { labRun } from '~/engine/simulate'
+import type { FleetId, LabResult } from '~/engine/simulate'
+import { FLEET_PLANS, labRun } from '~/engine/simulate'
 import { useTrophyStore } from '~/stores/trophies'
 import { BETS, DEFAULT_BET, short } from '~/utils/money'
 
@@ -15,7 +17,20 @@ const bet = ref<number>(DEFAULT_BET)
 const battles = ref<number>(200)
 const share = ref<number | null>(null)
 const results = ref<LabResult[]>([])
-const shown = ref<PlanId>('never')
+const shown = ref<PlanId | FleetId>('never')
+/** what is being tested: buying missiles in the classic game, or placing ships under House Rules */
+const test = ref<'buying' | 'placing'>('buying')
+const nameOf = (r: LabResult): string => r.fleet ? FLEET_PLANS.find(f => f.id === r.fleet)!.name : planById(r.plan).name
+/** What the house keeps of a dollar, over all six points as often as they come up. */
+const kept = (fleet: FleetId): number => {
+  const ways = POINTS.map(p => Array.from({ length: 36 }, (_, sq) => sumOf(sq)).filter(n => n === p).length)
+  return 1 - POINTS.reduce((s, p, i) => s + ways[i]! * FLEETS[p][fleet === 'best' ? 'best' : 'average'], 0) / ways.reduce((a, b) => a + b, 0)
+}
+watch(test, () => {
+  window.clearTimeout(timer)
+  results.value = []
+  share.value = null
+})
 let timer = 0
 
 function run(): void {
@@ -23,7 +38,11 @@ function run(): void {
   results.value = []
   share.value = 0
   const seed = crypto.getRandomValues(new Uint32Array(1))[0]!
-  const jobs = PLANS.map((p, i) => labRun({ plan: p.id, bet: bet.value, battles: battles.value, people: PEOPLE }, seed + i * 7919))
+  const setup = { bet: bet.value, battles: battles.value, people: PEOPLE }
+  const jobs = test.value === 'placing'
+    ? FLEET_PLANS.map((f, i) => labRun({ plan: 'never', fleet: f.id, ...setup }, seed + i * 7919))
+    : PLANS.map((p, i) => labRun({ plan: p.id, ...setup }, seed + i * 7919))
+  shown.value = test.value === 'placing' ? 'best' : 'never'
   const slice = (): void => {
     const until = performance.now() + 14
     while (performance.now() < until) {
@@ -43,16 +62,16 @@ function run(): void {
 }
 onBeforeUnmount(() => window.clearTimeout(timer))
 
-const total = computed(() => (PEOPLE * battles.value * PLANS.length).toLocaleString('en-US'))
+const total = computed(() => (PEOPLE * battles.value * results.value.length).toLocaleString('en-US'))
 const cents = (n: number): string => `$${(n / 100).toFixed(2)}`
 const rows = computed(() => results.value.map((r) => {
   const fought = r.people * r.battles
   const extraCut = r.extra * MISSILE_CUT
   return {
-    id: r.plan,
-    name: planById(r.plan).name,
+    id: r.fleet ?? r.plan,
+    name: nameOf(r),
     spent: cents(r.spent / fought),
-    cut: (r.bet * fought * (1 - RETURN) + extraCut) / fought,
+    cut: (r.bet * fought * (r.fleet ? kept(r.fleet) : 1 - RETURN) + extraCut) / fought,
     back: `$${(r.paid / r.spent * 100).toFixed(1)}`,
     sunk: r.sunk.toFixed(1),
     ahead: `${(r.ahead * 100).toFixed(1)}%`
@@ -60,11 +79,12 @@ const rows = computed(() => results.value.map((r) => {
 }))
 const verdict = computed(() => {
   const [least, most] = [rows.value[0]!, rows.value.at(-1)!]
+  if (results.value[0]!.fleet) return `The best spot cost ${cents(most.cut)} a battle. Placing without looking cost ${cents(least.cut)}, ${(least.cut / most.cut).toFixed(0)} times as much.`
   return `Never buying lost the least: ${cents(least.cut)} a battle to the house. Buying all five costs ${(most.cut / least.cut).toFixed(1)} times as much.`
 })
 /** How the chosen plan's people ended, in 24 bars. */
 const chart = computed(() => {
-  const r = results.value.find(x => x.plan === shown.value)
+  const r = results.value.find(x => (x.fleet ?? x.plan) === shown.value)
   if (r === undefined) return null
   const [lo, hi] = [r.ends[0]!, r.ends[Math.floor(r.ends.length * 0.995)]!]
   const step = Math.max(1, (hi - lo) / 24)
@@ -73,7 +93,7 @@ const chart = computed(() => {
   const top = Math.max(...bars.map(b => b.n))
   const money = (x: number): string => `${x < 0 ? '−' : '+'}$${Math.abs(Math.round(x / 100)).toLocaleString('en-US')}`
   return {
-    name: planById(r.plan).name,
+    name: nameOf(r),
     bars: bars.map((b, i) => ({ x: i * 25, h: b.n / top * 150, up: b.from + step / 2 > 0 })),
     zero: lo < 0 && hi > 0 ? -lo / (step * 24) * 600 : null,
     lo: money(lo), hi: `${money(hi)}${hi < r.ends.at(-1)! ? ' and up' : ''}`,
@@ -89,11 +109,20 @@ const chart = computed(() => {
         <span class="text-amber-400">War</span> Room
       </h1>
       <p class="text-neutral-300 max-w-2xl leading-relaxed">
-        Is an extra missile ever worth it? Four plans, tried by 2,000 pretend people each. The dice, the prizes and the prices are the ones on the table.
+        Is an extra missile ever worth it? Under House Rules, does it matter where the ships are? Each plan is tried by 2,000 pretend people. The dice, the prizes and the prices are the ones on the table.
       </p>
     </header>
 
     <div class="panel controls">
+      <label>Test
+        <select
+          v-model="test"
+          data-test="lab-test"
+        >
+          <option value="buying">Buying missiles (Classic)</option>
+          <option value="placing">Placing ships (House Rules)</option>
+        </select>
+      </label>
       <label>Bet per battle
         <select
           v-model.number="bet"
@@ -180,7 +209,7 @@ const chart = computed(() => {
             </table>
           </div>
           <p class="small">
-            That was {{ total }} battles. The house's cut is worked out from the prices, so it holds still. What came back is luck as well: one prize of 501 bets can move it by dollars. Run it again and see.
+            That was {{ total }} battles. The house's cut is worked out from the prices, so it holds still. What came back is luck as well: one prize of 500 bets can move it by dollars. Run it again and see.
           </p>
         </div>
         <figure
@@ -219,7 +248,7 @@ const chart = computed(() => {
         v-else-if="share === null"
         class="panel"
       >
-        Before you run it, guess: does buying extra missiles win the money back?
+        Before you run it, guess: {{ test === 'placing' ? 'how much is a good spot worth?' : 'does buying extra missiles win the money back?' }}
       </p>
     </div>
 
@@ -227,7 +256,7 @@ const chart = computed(() => {
       <h2>The plans</h2>
       <dl>
         <div
-          v-for="p in PLANS"
+          v-for="p in test === 'placing' ? FLEET_PLANS : PLANS"
           :key="p.id"
         >
           <dt>{{ p.name }}</dt><dd>{{ p.about }}.</dd>

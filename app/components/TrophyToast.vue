@@ -1,6 +1,7 @@
 <!-- Watches the play and pops each trophy up when it is earned. -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { FLEETS } from '~/engine/fleets'
 import { useBattleStore } from '~/stores/battle'
 import { useTrophyStore } from '~/stores/trophies'
 import { play } from '~/utils/casinoAudio'
@@ -16,7 +17,10 @@ watch(() => store.totals.battles, (now, was) => {
   trophies.earn('fired')
   trophies.sawRoom(r.room)
   if (r.paid > 0) trophies.earn('paid')
-  if (r.shots === 4 && r.hits.every(h => h === 0)) trophies.earn('splash')
+  if (r.point !== null) {
+    trophies.earn('house')
+    if (r.worth !== null && FLEETS[r.point].best - r.worth <= 0.05 && !store.xray) trophies.earn('spot')
+  } else if (r.shots === 4 && r.hits.every(h => h === 0)) trophies.earn('splash')
 })
 watch(() => store.over, (over) => {
   if (over && store.goal !== null) trophies.earn('home')

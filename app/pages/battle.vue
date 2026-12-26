@@ -3,10 +3,11 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type SeaTable from '~/components/SeaTable.vue'
 import { useWall } from '~/composables/useWall'
 import { hitChance, SHIPS } from '~/engine/fleet'
+import { FLEETS } from '~/engine/fleets'
 import { oneShort } from '~/engine/plans'
 import { useBattleStore } from '~/stores/battle'
 import { useTrophyStore } from '~/stores/trophies'
-import { HELLO } from '~/utils/caller'
+import { HELLO, pointCall } from '~/utils/caller'
 import { play } from '~/utils/casinoAudio'
 import { BETS, dollars, short } from '~/utils/money'
 import { roomById, ROOMS } from '~/utils/rooms'
@@ -15,7 +16,8 @@ const store = useBattleStore()
 const trophies = useTrophyStore()
 const wall = useWall(() => store.room)
 const room = computed(() => roomById(store.room))
-const said = ref(store.phase === 'placing' ? HELLO : store.phase === 'result' ? 'That battle is over. Ready for the next one?' : 'The battle is still on.')
+const hello = (): string => store.house ? pointCall(store.point) : HELLO
+const said = ref(store.phase === 'placing' ? hello() : store.phase === 'result' ? 'That battle is over. Ready for the next one?' : 'The battle is still on.')
 const table = ref<InstanceType<typeof SeaTable> | null>(null)
 const tableEl = ref<HTMLElement | null>(null)
 const actEl = ref<HTMLElement | null>(null)
@@ -37,7 +39,14 @@ function onLanded(): void {
   if (store.rapid && store.phase === 'firing') timer = window.setTimeout(fire, 240)
 }
 function begin(): void {
-  if (store.phase === 'result') store.next()
+  if (store.phase === 'result') {
+    store.next()
+    if (store.house) { // a new point: the ships may need to move
+      said.value = hello()
+      play('dice', 2)
+      return
+    }
+  }
   held.value = null
   store.start()
   if (store.phase !== 'firing') return
@@ -57,13 +66,24 @@ function stop(): void {
 }
 function rearrange(): void {
   store.next()
-  said.value = HELLO
+  said.value = hello()
 }
 function main(): void {
   if (store.over) return
   if (store.phase === 'placing') begin()
   else if (store.phase === 'firing') fire()
   else if (store.phase === 'result' && store.money >= BETS[0] && !(store.made && !kept.value)) begin()
+}
+/** How well the fleet was placed, once it is over. */
+const placed = computed(() => {
+  const r = store.records.at(-1)
+  return store.phase === 'result' && r?.point && r.worth !== null ? { worth: `${(r.worth * 100).toFixed(1)}¢`, best: `${(FLEETS[r.point].best * 100).toFixed(1)}¢`, point: r.point } : null
+})
+/** X-ray only: a look at the answer. */
+function bestSpot(): void {
+  store.layout = FLEETS[store.point].layout.map(p => ({ ...p }))
+  held.value = null
+  store.save()
 }
 watch(() => store.phase, (phase) => {
   // on a phone the buttons can be below the edge: show them when there is something to decide
@@ -75,7 +95,7 @@ watch(() => store.phase, (phase) => {
 function again(): void {
   kept.value = false
   store.newSession(store.room, store.goal)
-  said.value = HELLO
+  said.value = hello()
 }
 const ARROWS: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }
 function onKey(e: KeyboardEvent): void {
@@ -243,6 +263,14 @@ onBeforeUnmount(() => {
               >
                 Shuffle all
               </button>
+              <button
+                v-if="held === null && store.house && store.xray"
+                type="button"
+                data-test="best-spot"
+                @click="bestSpot"
+              >
+                Show the best spot
+              </button>
             </div>
             <fieldset class="bets">
               <legend class="sr-only">
@@ -310,6 +338,14 @@ onBeforeUnmount(() => {
             </template>
           </p>
 
+          <p
+            v-if="placed"
+            class="placed"
+            data-test="placed"
+          >
+            Your fleet was worth {{ placed.worth }} of each dollar. The best spot for a {{ placed.point }}: {{ placed.best }}.
+          </p>
+
           <div
             ref="actEl"
             class="act"
@@ -334,7 +370,7 @@ onBeforeUnmount(() => {
             </template>
             <template v-else>
               <button
-                v-if="store.phase === 'result'"
+                v-if="store.phase === 'result' && !store.house"
                 type="button"
                 class="plain"
                 data-test="rearrange"
@@ -349,7 +385,7 @@ onBeforeUnmount(() => {
                 :disabled="store.inAir !== null || (store.phase !== 'firing' && store.money < BETS[0])"
                 @click="store.phase === 'firing' ? fire() : begin()"
               >
-                {{ store.phase === 'firing' ? (store.inAir === null ? 'Fire!' : 'Fire away…') : store.phase === 'result' ? 'Battle again' : `Battle for ${short(store.bet)}` }}
+                {{ store.phase === 'firing' ? (store.inAir === null ? 'Fire!' : 'Fire away…') : store.phase === 'result' ? (store.house ? 'Roll a new point' : 'Battle again') : `Battle for ${short(store.bet)}` }}
               </button>
             </template>
           </div>
@@ -403,6 +439,7 @@ button:hover:not(:disabled) { filter: brightness(1.15); }
 button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .paid { padding: 9px 12px; border-radius: 10px; background: #3a2028; font-size: 16px; font-weight: 600; }
 .win { background: #ffe27a; color: #2a1408; }
+.placed { font-size: 14px; }
 .xray { font-size: 14px; color: #9af0c0; }
 a { text-decoration: underline; text-underline-offset: 3px; }
 .keys { font-size: 13px; color: #d9c9cf; }
