@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type SeaTable from '~/components/SeaTable.vue'
 import { useWall } from '~/composables/useWall'
-import { hitChance, MAX_BOUGHT, SHIPS } from '~/engine/fleet'
+import { hitChance, SHIPS } from '~/engine/fleet'
 import { oneShort } from '~/engine/plans'
 import { useBattleStore } from '~/stores/battle'
 import { useTrophyStore } from '~/stores/trophies'
@@ -121,13 +121,16 @@ onBeforeUnmount(() => {
             @landed="onLanded"
           />
         </div>
-        <p
-          class="caller"
-          aria-live="polite"
-          data-test="caller"
-        >
-          {{ said }}
-        </p>
+        <div class="status">
+          <RollsLeft />
+          <p
+            class="caller"
+            aria-live="polite"
+            data-test="caller"
+          >
+            {{ said }}
+          </p>
+        </div>
       </div>
 
       <div class="right">
@@ -267,15 +270,6 @@ onBeforeUnmount(() => {
             v-else
             class="rack"
           >
-            <span
-              role="img"
-              :aria-label="`${store.missiles} missiles left`"
-              data-test="missiles"
-            ><i
-              v-for="k in 4"
-              :key="k"
-              :class="{ gone: k > store.missiles }"
-            /></span>
             <span>{{ store.phase === 'result' ? 'Paid' : 'Won so far' }} <b data-test="prize">{{ dollars(paid) }}</b></span>
           </div>
 
@@ -290,7 +284,6 @@ onBeforeUnmount(() => {
               <template v-if="close >= 0">
                 {{ room.ships[close] }} is one hit from sinking, and the chance of that hit is 1 in 36.
               </template>
-              {{ store.bought }} of {{ MAX_BOUGHT }} bought.
             </p>
             <p
               v-if="store.xray"
@@ -390,8 +383,9 @@ onBeforeUnmount(() => {
 <style scoped>
 .page { min-height: 100%; padding: 12px; display: grid; gap: 12px; align-content: start; justify-content: center; grid-template-columns: minmax(0, 1500px); color: #fff; }
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 12px; align-items: start; }
-.left { display: grid; gap: 8px; width: 100%; max-width: calc((100vh - 230px) * 1.389); min-width: min(100%, 560px); margin: 0 auto; }
+.left { display: grid; gap: 8px; width: 100%; max-width: calc((100vh - 250px) * 1.389); min-width: min(100%, 560px); margin: 0 auto; }
 .right { display: grid; gap: 8px; padding: 10px 12px; border-radius: 16px; background: #12060cf2; }
+.status { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
 .caller { min-height: 46px; display: grid; place-items: center; padding: 6px 12px; border-radius: 10px; background: #050807; color: #ffb84a; font: 700 clamp(15px, 1.5vw, 19px)/1.25 Orbitron, monospace; text-align: center; }
 h2 { font: 17px/1.2 Bungee, sans-serif; color: var(--trim); }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -418,11 +412,9 @@ a { text-decoration: underline; text-underline-offset: 3px; }
 .note button:not(.plain) { background: #a01228; color: #fff; }
 .note button:focus-visible { outline-color: #14060c; }
 .rooms { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 12px; background: #12060cf2; font-size: 14px; }
-.rack { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 15px; }
+.rack { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; font-size: 15px; }
 .rack b { font: 22px/1 Bungee, sans-serif; color: #ffe27a; font-variant-numeric: tabular-nums; }
 .rack span { display: flex; align-items: center; gap: 7px; }
-.rack i { width: 13px; height: 27px; border-radius: 7px 7px 3px 3px; background: linear-gradient(90deg, #a50f26, #ff7a6a, #a50f26); }
-.rack i.gone { background: #ffffff26; }
 .bets { display: flex; gap: 6px; }
 .bets label { position: relative; flex: 1; padding: 9px 2px; border: 2px solid #ffffff55; border-radius: 11px; text-align: center; font-weight: 700; font-size: 15px; cursor: pointer; }
 .bets label.on { border-color: #ffe27a; background: #3a2708; }
@@ -435,5 +427,5 @@ a { text-decoration: underline; text-underline-offset: 3px; }
 .offer { padding: 10px 12px; border: 3px solid var(--trim); border-radius: 12px; background: #2a1020; font-size: 15px; line-height: 1.4; }
 .offer b { font-size: 18px; }
 @media (max-width: 1020px) { .cols { grid-template-columns: minmax(0, 1fr); } .right .tools { order: 8; } .right .board { order: 9; } .keys { display: none; }  }
-@media (max-width: 640px) { .page { padding: 8px; gap: 8px; } .right { padding: 8px; } .keys { display: none; } .caller { min-height: 58px; } .tools h2 { flex-basis: 100%; } }
+@media (max-width: 640px) { .page { padding: 8px; gap: 8px; } .right { padding: 8px; } .keys { display: none; } .status { grid-template-columns: minmax(0, 1fr); } .caller { min-height: 58px; } .tools h2 { flex-basis: 100%; } }
 </style>
