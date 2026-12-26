@@ -1,6 +1,6 @@
 // What search engines, link previews and AI assistants are told about each page.
 // One table feeds the page tags, the sitemap and llms.txt, so they can't disagree.
-export const SITE = 'https://seabattle.metaincognita.com'
+export const SITE = 'https://loosecannons.metaincognita.com'
 export const SITE_NAME = 'Loose Cannons'
 const FIRST_PUBLISHED = '2026-12-26'
 

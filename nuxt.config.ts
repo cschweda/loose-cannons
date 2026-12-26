@@ -28,13 +28,13 @@ export default defineNuxtConfig({
         { name: 'author', content: 'Metaincognita' },
         { property: 'og:site_name', content: 'Loose Cannons' },
         { property: 'og:locale', content: 'en_US' },
-        { property: 'og:image', content: 'https://seabattle.metaincognita.com/og-image.png' },
+        { property: 'og:image', content: 'https://loosecannons.metaincognita.com/og-image.png' },
         { property: 'og:image:width', content: '1200' },
         { property: 'og:image:height', content: '630' },
         { property: 'og:image:alt', content: 'Loose Cannons: pirate ships, neon destroyers, rubber ducks and gondolas under fire. All the math the casino hides.' },
         { property: 'og:type', content: 'website' },
         { name: 'twitter:card', content: 'summary_large_image' },
-        { name: 'twitter:image', content: 'https://seabattle.metaincognita.com/og-image.png' },
+        { name: 'twitter:image', content: 'https://loosecannons.metaincognita.com/og-image.png' },
         { name: 'twitter:image:alt', content: 'Loose Cannons: pirate ships, neon destroyers, rubber ducks and gondolas under fire. All the math the casino hides.' }
       ]
     }
